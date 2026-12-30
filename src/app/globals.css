@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+/* ---------------------------------------------------------------
+   Syncra design tokens (Brand Guidelines V0.3)
+   Brand colors are exact. Status colors are for UI states only.
+---------------------------------------------------------------- */
+@theme {
+  --color-midnight-navy: #101a43;
+  --color-electric-blue: #087bff;
+  --color-sky-cyan: #13b8f6;
+  --color-royal-violet: #6938e8;
+  --color-slate-gray: #64708e;
+
+  --color-primary: #087bff;
+  --color-on-primary: #ffffff;
+  --color-midnight-navy-hover: #1b2657;
+  --color-electric-blue-hover: #0066db;
+  --color-electric-blue-text: #0066db;
+  --color-electric-blue-container: #eaf3ff;
+  --color-sky-cyan-container: #e6f7fe;
+  --color-royal-violet-container: #f3eeff;
+  --color-page-bg: #f8fafd;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5fa;
+  --color-border-subtle: #e9edf5;
+  --color-border-strong: #d5dce9;
+  --color-on-dark: #ffffff;
+  --color-on-dark-muted: #a9b4e0;
+
+  --color-success: #12a150;
+  --color-success-text: #0b6e36;
+  --color-success-container: #e8f7ee;
+  --color-warning: #f5a524;
+  --color-warning-text: #8b5a0e;
+  --color-warning-container: #fef5e6;
+  --color-danger: #e5484d;
+  --color-danger-text: #c42f35;
+  --color-danger-container: #fdecec;
+
+  /* Fonts switch with the language (see :root / html[lang="ar"] below) */
+  --font-headline: var(--font-head);
+  --font-title: var(--font-head);
+  --font-body: var(--font-text);
+  --font-label: var(--font-text);
+  --font-metric: var(--font-num);
+  --font-mono: var(--font-num);
+
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 36px;
+  --text-headline-lg--font-weight: 700;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+  --text-metric-lg: 28px;
+  --text-metric-lg--line-height: 34px;
+  --text-metric-lg--letter-spacing: -0.5px;
+  --text-metric-lg--font-weight: 700;
+  --text-metric-md: 20px;
+  --text-metric-md--line-height: 26px;
+  --text-metric-md--letter-spacing: -0.25px;
+  --text-metric-md--font-weight: 700;
+  --text-mono-sm: 13px;
+  --text-mono-sm--line-height: 18px;
+  --text-mono-sm--font-weight: 500;
+
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 24px;
+  --spacing-page-margin: 24px;
+
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+:root {
+  --font-head: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  --font-text: var(--font-inter), system-ui, sans-serif;
+  --font-num: var(--font-inter), system-ui, sans-serif;
+}
+html[lang="ar"] {
+  --font-head: var(--font-alexandria), var(--font-plex-arabic), sans-serif;
+  --font-text: var(--font-plex-arabic), var(--font-inter), sans-serif;
+}
+
+/* Tailwind v4 uses currentColor for borders by default; keep the v3 look */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--color-border-subtle); }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
+
+::selection { background: var(--color-sky-cyan); color: var(--color-midnight-navy); }
+:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 2px; }
+.tabular-nums, .font-metric, .font-mono { font-variant-numeric: tabular-nums; }
+
+/* Keep controls, table headers and phone numbers on one line in both languages */
+@layer base {
+  main button, main a.inline-flex, header button, main th, main td[dir="ltr"] { white-space: nowrap; }
+}
+
+/* Directional icons point "forward" in both directions */
+[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left) { transform: scaleX(-1); }
+
+/* ---------------------------------------------------------------
+   Motion: calm and purposeful. All of it is off for reduced motion.
+---------------------------------------------------------------- */
+@keyframes sx-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.sx-page main > *, .sx-page main article { animation: sx-rise 0.5s var(--ease-surface-enter) both; }
+.sx-page main > :nth-child(2) { animation-delay: 60ms; }
+.sx-page main > :nth-child(3) { animation-delay: 120ms; }
+.sx-page main > :nth-child(4) { animation-delay: 180ms; }
+.sx-page main > :nth-child(n + 5) { animation-delay: 240ms; }
+.sx-page main article:nth-child(2) { animation-delay: 80ms; }
+.sx-page main article:nth-child(3) { animation-delay: 140ms; }
+.sx-page main article:nth-child(4) { animation-delay: 200ms; }
+.sx-page main article:nth-child(n + 5) { animation-delay: 260ms; }
+.sx-draw { stroke-dasharray: 1; animation: sx-draw 1s var(--ease-surface-enter) 0.25s both; }
+.sx-grow { animation: sx-grow 0.9s var(--ease-surface-enter) 0.2s both; transform-origin: left center; }
+[dir="rtl"] .sx-grow { transform-origin: right center; }
+main article.bg-surface { transition: transform 0.2s var(--ease-surface-enter), box-shadow 0.2s var(--ease-surface-enter); }
+main article.bg-surface:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgb(16 26 67 / 0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-page main > *, .sx-page main article, .sx-draw, .sx-grow { animation: none !important; }
+  .sx-dot { display: none; }
+  main article.bg-surface:hover { transform: none; }
+}
+
+/* Popovers, dialogs, drawers and toasts */
+@keyframes sx-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes sx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sx-slide-in { from { transform: translateX(var(--sx-slide, 24px)); opacity: 0; } to { transform: none; opacity: 1; } }
+[dir="rtl"] { --sx-slide: -24px; }
+.sx-pop { animation: sx-pop 0.14s var(--ease-surface-enter) both; transform-origin: top; }
+.sx-fade { animation: sx-fade 0.16s ease-out both; }
+.sx-slide-in { animation: sx-slide-in 0.22s var(--ease-surface-enter) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sx-pop, .sx-fade, .sx-slide-in { animation: none !important; }
+}
+
+/* Print / save as PDF: only the document sheet. */
+@media print {
+  @page { margin: 12mm; }
+  body { background: #fff !important; }
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  .doc-sheet { border: 0 !important; box-shadow: none !important; padding: 0 !important; max-width: none !important; }
+}
+
+/* Sidebar: own thin scrollbar when the menu is taller than the screen */
+.sx-side-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.18) transparent; }
