@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, localeCookie } from "@/i18n/config";
-import { decodeSession, sessionCookie } from "@/lib/auth/session";
+import { sessionCookie } from "@/lib/auth/session";
 
 /**
  * 1. Adds the language prefix (/en or /ar) to any URL that does not have one.
- * 2. Sends visitors without a valid session to the login page.
+ * 2. Sends visitors without a session to the login page. The backend checks that the session is still valid.
  */
-export async function proxy(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const [, first = "", second = "", third = ""] = pathname.split("/");
 
@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (second === "admin") {
-    const session = await decodeSession(request.cookies.get(sessionCookie)?.value);
+    const session = request.cookies.has(sessionCookie);
     const onLogin = third === "login";
     if (!session && !onLogin) {
       const url = request.nextUrl.clone();
@@ -28,6 +28,12 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
     if (session && onLogin) {
+      // The backend no longer accepts this session: forget it and show the login page
+      if (request.nextUrl.searchParams.has("expired")) {
+        const response = NextResponse.next();
+        response.cookies.delete(sessionCookie);
+        return response;
+      }
       const url = request.nextUrl.clone();
       url.pathname = `/${first}/admin`;
       url.search = "";

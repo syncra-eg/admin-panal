@@ -78,9 +78,8 @@ export function InvoiceDetail({ lang, invoice, total, paid, status, client, proj
                       <p className="text-label-sm text-slate-gray truncate">{dateLong(p.date, lang)} · {label(enums, "pay", p.method)}{p.reference && ` · ${p.reference}`}</p>
                     </div>
                     <button type="button" aria-label={fn.delete} title={fn.delete} onClick={() => start(async () => {
-                      const r = await deletePayment(p.id);
-                      const removed = r.data.removed;
-                      if (removed) toast(fn.paymentDeleted, "success", { label: fn.undo, run: () => start(async () => { await restorePayment(removed); }) });
+                      await deletePayment(p.id);
+                      toast(fn.paymentDeleted, "success", { label: fn.undo, run: () => start(async () => { await restorePayment(p.id); }) });
                     })} className="w-7 h-7 rounded flex items-center justify-center text-slate-gray hover:text-danger hover:bg-danger-container"><X className="w-3.5 h-3.5" /></button>
                   </li>
                 ))}

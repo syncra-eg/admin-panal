@@ -3,37 +3,32 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isLocale } from "@/i18n/config";
-import { adminCredentials } from "./credentials";
-import { encodeSession, sessionCookie } from "./session";
+import { request } from "@/lib/api";
+import { sessionCookie } from "./session";
 
-export type SignInState = { error: "required" | "invalid" | null; username: string };
-
-const day = 86_400_000;
+export type SignInState = { error: "required" | "invalid" | "tooMany" | "unavailable" | null; email: string };
 
 export async function signIn(_prev: SignInState, form: FormData): Promise<SignInState> {
-  const username = String(form.get("username") ?? "").trim();
+  const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
   const remember = form.get("remember") === "on";
   const lang = String(form.get("lang") ?? "en");
   const next = String(form.get("next") ?? "");
 
-  if (!username || !password) return { error: "required", username };
+  if (!email || !password) return { error: "required", email };
 
-  const admin = adminCredentials();
-  // Small delay so wrong passwords can't be tried at full speed
-  await new Promise((r) => setTimeout(r, 350));
-  if (username.toLowerCase() !== admin.username.toLowerCase() || password !== admin.password) {
-    return { error: "invalid", username };
-  }
+  const res = await request("POST", "/auth/login", { email, password, remember }).catch(() => null);
+  if (res?.status === 401 || res?.status === 422) return { error: "invalid", email };
+  if (res?.status === 429) return { error: "tooMany", email };
+  if (!res?.ok) return { error: "unavailable", email };
 
-  const maxAge = remember ? 30 * day : day;
-  const token = await encodeSession({ userId: admin.userId, username: admin.username, exp: Date.now() + maxAge });
-  (await cookies()).set(sessionCookie, token, {
+  const { data } = (await res.json()) as { data: { token: string; expiresAt: string } };
+  (await cookies()).set(sessionCookie, data.token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    ...(remember ? { maxAge: maxAge / 1000 } : {}),
+    ...(remember ? { expires: new Date(data.expiresAt) } : {}),
   });
 
   const safeLang = isLocale(lang) ? lang : "en";
@@ -43,6 +38,9 @@ export async function signIn(_prev: SignInState, form: FormData): Promise<SignIn
 
 export async function signOut(form: FormData) {
   const lang = String(form.get("lang") ?? "en");
-  (await cookies()).delete(sessionCookie);
+  const jar = await cookies();
+  // Signing out must work even when the backend is down
+  await request("POST", "/auth/logout", undefined, jar.get(sessionCookie)?.value).catch(() => null);
+  jar.delete(sessionCookie);
   redirect(`/${isLocale(lang) ? lang : "en"}/admin/login`);
 }

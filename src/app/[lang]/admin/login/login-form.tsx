@@ -6,14 +6,14 @@ import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { signIn, type SignInState } from "@/lib/auth/actions";
 
-type Props = { lang: string; t: Dictionary["login"]; demo: boolean };
+type Props = { lang: string; t: Dictionary["login"] };
 
 const input =
   "w-full px-3.5 py-2.5 rounded border bg-surface text-midnight-navy font-mono text-body-sm text-left focus:outline-none focus:ring-2 focus:ring-electric-blue focus:border-electric-blue";
 
-export function LoginForm({ lang, t, demo }: Props) {
+export function LoginForm({ lang, t }: Props) {
   const next = useSearchParams().get("next") ?? "";
-  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, { error: null, username: "" });
+  const [state, action, pending] = useActionState<SignInState, FormData>(signIn, { error: null, email: "" });
   const [show, setShow] = useState(false);
   const invalid = state.error === "invalid";
 
@@ -25,15 +25,15 @@ export function LoginForm({ lang, t, demo }: Props) {
       {state.error && (
         <div role="alert" className="flex items-start gap-2 px-3 py-2.5 rounded bg-danger-container text-danger-text text-body-sm">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>{state.error === "required" ? t.enterBoth : t.wrongCredentials}</span>
+          <span>{{ required: t.enterBoth, invalid: t.wrongCredentials, tooMany: t.tooManyAttempts, unavailable: t.serverUnavailable }[state.error]}</span>
         </div>
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label className="font-label text-label-lg text-midnight-navy" htmlFor="username">{t.username}</label>
+        <label className="font-label text-label-lg text-midnight-navy" htmlFor="email">{t.email}</label>
         <input
-          id="username" name="username" dir="ltr" autoComplete="username" autoFocus required
-          defaultValue={state.username}
+          id="email" name="email" type="email" dir="ltr" autoComplete="username" autoFocus required
+          defaultValue={state.email}
           aria-invalid={invalid || undefined}
           className={`${input} ${invalid ? "border-danger" : "border-border-subtle"}`}
         />
@@ -69,11 +69,6 @@ export function LoginForm({ lang, t, demo }: Props) {
         {pending && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} aria-hidden="true" />}
         <span>{pending ? t.signingIn : t.signIn}</span>
       </button>
-      {demo && (
-        <p className="text-center text-label-sm text-slate-gray">
-          {t.demoAccount}: <span className="font-mono text-midnight-navy" dir="ltr">admin / admin</span>
-        </p>
-      )}
     </form>
   );
 }

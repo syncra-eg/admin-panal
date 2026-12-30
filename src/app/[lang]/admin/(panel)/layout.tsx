@@ -32,6 +32,8 @@ export default async function PanelLayout({ children, params }: LayoutProps<"/[l
     "/automations": t.common.automations,
     "/reports": t.common.reportsAnalytics,
     "/settings": t.common.settings,
+    "/website/consultations": t.common.consultations,
+    "/website/projects": t.common.websiteProjects,
   };
 
   return (

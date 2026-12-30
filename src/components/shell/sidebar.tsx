@@ -19,7 +19,10 @@ export function Sidebar({ lang, t, user, counts }: Props) {
   const base = `/${lang}/admin`;
   const current = pathname.slice(base.length);
   const isActive = (href: string) =>
-    href === "" ? current === "" : current === href || current.startsWith(`${href.split("/").slice(0, 2).join("/")}/`) || current === href;
+    current === href || (href !== "" && current.startsWith(`${href}/`));
+  const groups = nav
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.includes(user.role)) }))
+    .filter((group) => group.items.length > 0);
 
   const linkClass = (active: boolean) =>
     `flex items-center justify-between gap-2.5 px-3 py-2 rounded font-label text-label-lg transition-colors duration-[120ms] ${
@@ -37,7 +40,7 @@ export function Sidebar({ lang, t, user, counts }: Props) {
 
       <div className="sx-side-scroll flex-1 min-h-0 overflow-y-auto px-5 pb-5">
         <nav aria-label={t.mainMenu} className="flex flex-col gap-4">
-          {nav.map((group, gi) => (
+          {groups.map((group, gi) => (
             <div key={gi}>
               {group.label && <p className="px-2.5 mb-1.5 font-label text-label-sm text-on-dark-muted">{t[group.label]}</p>}
               <ul className="flex flex-col gap-1">

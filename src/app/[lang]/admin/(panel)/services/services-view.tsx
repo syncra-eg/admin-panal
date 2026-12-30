@@ -145,7 +145,7 @@ function Templates({ templates, sv }: { templates: DocTemplate[]; sv: SV }) {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState<DocTemplate["kind"]>("quote");
-  const persist = (next: DocTemplate[]) => { setList(next); start(async () => { await saveSettings({ templates: next }); toast(sv.templateSaved); }); };
+  const persist = (next: DocTemplate[]) => { setList(next); start(async () => { const r = await saveSettings({ templates: next }); if (r.ok) toast(sv.templateSaved); else { setList(list); toast(r.error === "forbidden" ? sv.onlyAdmin : sv.templateInvalid, "error"); } }); };
   const copyUrl = (u: string) => u.replace(/\/(edit|view).*$/, "") + "/copy";
 
   return (

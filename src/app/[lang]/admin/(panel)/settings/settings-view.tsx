@@ -2,10 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { Building2, Check, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Building2, Check, Minus, Plus, X } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/config";
-import { resetDemoData, saveSettings, saveUser } from "@/lib/actions/settings";
+import { saveSettings, saveUser } from "@/lib/actions/settings";
 import type { BusinessUnit, Role, Settings, User } from "@/lib/db/types";
 import { Avatar, Badge, Button, Card, Field, Input, Textarea } from "@/components/ui/kit";
 import { Tabs } from "@/components/ui/filters";
@@ -13,7 +13,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 
 type ST = Dictionary["st"];
-const tabs = ["general", "team", "sales", "units", "demo"] as const;
+const tabs = ["general", "team", "sales", "units"] as const;
 type Tab = (typeof tabs)[number];
 const roles: Role[] = ["admin", "sales", "automation"];
 
@@ -38,7 +38,6 @@ export function SettingsView({ lang, me, isAdmin, settings, users, units, t }: {
         </div>
       )}
       {tab === "units" && <Units units={units} users={users} st={st} />}
-      {tab === "demo" && <Demo st={st} />}
     </main>
   );
 }
@@ -51,8 +50,8 @@ function General({ settings, st }: { settings: Settings; st: ST }) {
     const f = new FormData(e.currentTarget);
     const g = (k: string) => String(f.get(k) ?? "");
     start(async () => {
-      await saveSettings({ companyName: g("companyName"), companyEmail: g("companyEmail"), companyPhone: g("companyPhone"), companyAddress: g("companyAddress"), invoiceNotes: g("invoiceNotes") });
-      toast(st.saved);
+      const r = await saveSettings({ companyName: g("companyName"), companyEmail: g("companyEmail"), companyPhone: g("companyPhone"), companyAddress: g("companyAddress"), invoiceNotes: g("invoiceNotes") });
+      toast(r.ok ? st.saved : r.error === "forbidden" ? st.onlyAdmin : st.notSaved, r.ok ? "success" : "error");
     });
   };
   return (
@@ -120,12 +119,14 @@ function UserForm({ user, me, st, onClose }: { user: User | null; me: string; st
     <form noValidate className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
-      const input = { name: String(f.get("name") ?? ""), email: String(f.get("email") ?? ""), role, active: self || f.get("active") === "on" };
+      const input = { name: String(f.get("name") ?? ""), email: String(f.get("email") ?? ""), role, active: self || f.get("active") === "on", password: String(f.get("password") ?? "") };
       if (!input.name.trim() || !input.email.trim()) return setError(st.required);
-      start(async () => { const r = await saveUser(user?.id ?? null, input); if (!r.ok) return setError(r.error === "forbidden" ? st.onlyAdmin : st.required); toast(st.saved); onClose(); });
+      if ((!user || input.password) && input.password.length < 10) return setError(st.passwordShort);
+      start(async () => { const r = await saveUser(user?.id ?? null, input); if (!r.ok) return setError(r.error === "forbidden" ? st.onlyAdmin : r.error === "email" ? st.emailInvalid : st.required); toast(st.saved); onClose(); });
     }}>
       <Field label={`${st.name} *`}><Input name="name" defaultValue={user?.name} autoFocus /></Field>
       <Field label={`${st.email} *`}><Input name="email" type="email" dir="ltr" defaultValue={user?.email} /></Field>
+      <Field label={user ? st.newPassword : `${st.password} *`} hint={user ? st.newPasswordHint : st.passwordHint}><Input name="password" type="password" dir="ltr" autoComplete="new-password" /></Field>
       <fieldset className="flex flex-col gap-2" disabled={self}>
         <legend className="font-label text-label-lg mb-1">{st.role}</legend>
         {roles.map((r) => (
@@ -150,7 +151,7 @@ function ListEditor({ title, hint, items, st, onSave }: { title: string; hint: s
   const [, start] = useTransition();
   const [list, setList] = useState(items);
   const [value, setValue] = useState("");
-  const persist = (next: string[]) => { setList(next); start(async () => { await onSave(next); toast(st.saved); }); };
+  const persist = (next: string[]) => { setList(next); start(async () => { const r = await onSave(next); if (!r.ok) setList(list); toast(r.ok ? st.saved : st.onlyAdmin, r.ok ? "success" : "error"); }); };
   const add = () => { const v = value.trim(); if (v && !list.includes(v)) persist([...list, v]); setValue(""); };
   return (
     <Card title={title}>
@@ -185,23 +186,6 @@ function Units({ units, users, st }: { units: BusinessUnit[]; users: User[]; st:
           </li>
         ))}
       </ul>
-    </Card>
-  );
-}
-
-function Demo({ st }: { st: ST }) {
-  const toast = useToast();
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [confirm, setConfirm] = useState(false);
-  return (
-    <Card title={st.demoTitle}>
-      <p className="text-body-sm text-slate-gray mb-4 max-w-2xl">{st.demoText}</p>
-      <Button variant="danger" onClick={() => setConfirm(true)}><RotateCcw className="w-4 h-4" />{st.reset}</Button>
-      <Dialog open={confirm} onClose={() => setConfirm(false)} size="sm" title={st.reset} closeLabel={st.cancel}
-        footer={<><Button variant="secondary" onClick={() => setConfirm(false)}>{st.cancel}</Button><Button variant="danger" loading={pending} onClick={() => start(async () => { await resetDemoData(); setConfirm(false); toast(st.resetDone); router.refresh(); })}>{st.reset}</Button></>}>
-        <p className="text-body-sm text-slate-gray">{st.resetConfirm}</p>
-      </Dialog>
     </Card>
   );
 }

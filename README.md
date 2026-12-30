@@ -3,19 +3,21 @@
 Internal admin panel for Syncra: CRM, clients, projects, quotes, invoices and reports.
 One system with separate business units (Tech Solutions now; Academy and Training later).
 
-**Front-end phase:** every page and action works, with no real backend. Data lives in a temporary JSON
-file so you can click through the whole system; a backend developer swaps that layer for MySQL later.
-
-- Sign in with **admin / admin** (change it in `.env.local`, see below).
-- Data is saved in `.data/db.json`. It is created from sample data on first run. Delete the folder
-  (or use Settings > Demo data > Reset) to start over.
+The data lives in the Laravel backend (`syncra-backend`, MySQL). This app only talks to its API, and only from
+the server: the browser never sees the API token.
 
 ## Run it
 
+Start the backend first (`php artisan serve` in `syncra-backend`), then:
+
 ```bash
 npm install
+cp .env.example .env.local   # SYNCRA_API_URL: where the backend runs
 npm run dev
 ```
+
+Sign in with the email and password of a member. The first admin comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in
+the backend's `.env`; add the others in Settings > Team.
 
 Then open:
 
@@ -25,21 +27,11 @@ Then open:
 
 Production check: `npm run build && npm start`. Lint: `npm run lint`.
 
-### Sign-in settings (optional)
-
-Copy `.env.example` to `.env.local` and change the values:
-
-```
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=admin
-AUTH_SECRET=any-long-random-text
-```
-
-## What works (front-end phase)
+## What works
 
 | Area | What you can do |
 | --- | --- |
-| Login | admin/admin, remember me, wrong-password error, every page redirects to login when signed out |
+| Login | email and password, remember me, wrong-password error, every page redirects to login when signed out |
 | Dashboard | KPIs vs previous period (period picker), funnel, lead sources, follow-ups, active projects, collections, my tasks |
 | Leads | search, filters, tabs, sort, bulk stage/owner/tag/delete with undo, CSV export, add/edit drawer, duplicate phone check |
 | Lead profile | call/WhatsApp/email, stage stepper, mark lost with reason, timeline notes and calls, follow-up, tasks, convert to client + project |
@@ -54,22 +46,20 @@ AUTH_SECRET=any-long-random-text
 | Automations | every n8n flow across projects, pause/resume, mark error fixed |
 | Services | catalog cards, add/edit with phases, hide/delete, Google Docs templates |
 | Reports | KPIs vs previous period, sources, stage conversion, invoiced vs collected, lost reasons, team, services, CSV |
-| Settings | company info (printed on documents), team and roles, tags and lost reasons, business units, integrations, reset demo data |
+| Settings | company info (printed on documents), team and roles, tags and lost reasons, business units, integrations |
+| Website: consultations | requests from the website's contact form. They are leads with the source "Website" |
+| Website: projects | the projects on the website's Work page in English and Arabic: add, edit, publish/hide, reorder, delete (admins only) |
 
-## For the backend developer
+## How data flows
 
-Everything the UI needs goes through two folders, so the backend can replace them without touching pages:
+- `src/lib/api.ts` the only place that calls the backend. `api()` adds the session token and sends people to the login
+  page when it has ended; `attempt()` turns a refused form into `{ ok: false, error }`.
+- `src/lib/db/repo.ts` `load()` fetches the signed-in user and everything they may see (`GET /api/v1/workspace`).
+- `src/lib/db/types.ts` the shape of that data. `derive.ts` calculates numbers from it.
+- `src/lib/actions/` server actions, one file per area. Each one calls its API endpoint, then refreshes the page.
+- `src/lib/auth/` sign in and out. The access token is kept in an httpOnly cookie.
 
-- `src/lib/db/` data model and storage
-  - `types.ts` every table and field (use it as the MySQL schema guide)
-  - `store.ts` the temporary JSON file. **Replace this with MySQL.**
-  - `repo.ts` `load()` returns the signed-in user, their unit and that unit's data
-  - `derive.ts` `scope()` keeps only one unit's rows. The MySQL layer must enforce the same rule.
-  - `seed.ts` sample data
-- `src/lib/actions/` server actions, one file per area (leads, tasks, imports, clients, finance, settings,
-  notifications). Each one calls `guard()` (signed in + unit) and then changes data. Keep the same function
-  names and return shapes (`{ ok: true, data }` or `{ ok: false, error }`) and the UI keeps working.
-- `src/lib/auth/` signed cookie session. Swap `credentials.ts` for real users and password hashes.
+The backend checks permissions and keeps business units apart. Hiding a menu item here is only for convenience.
 
 ## Stack
 
@@ -95,13 +85,14 @@ src/
     globals.css                 brand tokens, fonts per language, motion
     [lang]/layout.tsx           <html lang dir>, fonts
     [lang]/page.tsx             redirects to /[lang]/admin
-    [lang]/admin/login/         login (server action signIn, to be wired to real auth)
+    [lang]/admin/login/         login (server action signIn)
     [lang]/admin/(panel)/       everything behind login, shares sidebar + header
       page.tsx                  dashboard
       leads/  leads/import/  leads/[leadId]/
       pipeline/  clients/[clientId]/  projects/[projectId]/  tasks/
       quotes/[quoteId]/  invoices/[invoiceId]/  payments/
       automations/  services/  reports/  settings/
+      website/consultations/  website/projects/
   components/
     shell/                      sidebar, header, nav items, language switch
     motion/count-up.tsx         animated KPI numbers
@@ -110,7 +101,8 @@ src/
     finance/                    quote/invoice builders, payment dialog, printable document
     leads/                      lead form
   lib/
-    db/                         data model + temporary JSON storage (see "For the backend developer")
+    db/                         data types, load() and calculated numbers
+    api.ts                      calls to the backend
     actions/                    server actions
     auth/                       session cookie, sign in / out
     format.ts  period.ts  labels.ts  tones.ts  import-clean.ts
@@ -132,13 +124,8 @@ Midnight Navy `#101A43`, Electric Blue `#087BFF`, Sky Cyan `#13B8F6`,
 Royal Violet `#6938E8` (AI features only), Slate Gray `#64708E`, White.
 All available as Tailwind colors (for example `bg-midnight-navy`, `text-electric-blue`).
 
-## Next steps (backend)
+## Next steps
 
-1. MySQL schema: `business_units`, `users`, `memberships(user_id, unit_id, role)`, and `unit_id` on every business table
-   (leads, clients, deals, projects, tasks, quotes, invoices, payments, services).
-2. ORM: Prisma or Drizzle (to decide).
-3. Auth: real users + password hashes (and Google sign-in later); `src/lib/auth/` is the hook.
-4. One data-access layer that always filters by the signed-in user's unit (MySQL has no row-level security, so
-   pages must never query the database directly).
-5. Live data from n8n (flow runs and errors) and WhatsApp for the daily report.
-6. Files stay on Google Drive (stored as links); quote/contract templates in Google Docs.
+1. Live data from n8n (flow runs and errors) and WhatsApp for the daily report.
+2. Google sign-in.
+3. Files stay on Google Drive (stored as links); quote/contract templates in Google Docs.

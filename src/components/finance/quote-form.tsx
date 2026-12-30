@@ -40,7 +40,7 @@ function QuoteForm({ quote, options, lang, fn, defaults, onClose, onSaved }: Pro
     start(async () => {
       const res = await saveQuote(quote?.id ?? null, {
         leadId: kind === "l" ? id : null, clientId: kind === "c" ? id : null, items, discount,
-        validUntil: new Date(valid || Date.now()).toISOString(), notes, status: send ? "sent" : quote?.status ?? "draft",
+        validUntil: new Date(valid || Date.now()).toISOString(), notes, ...(send ? { status: "sent" } : quote ? {} : { status: "draft" }),
       });
       if (!res.ok) return setError(fn.required);
       toast(fn.saved);

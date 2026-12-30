@@ -69,10 +69,9 @@ function TaskForm({ task, options, t, me, defaults, onClose }: { task?: Task | n
       <div className="flex items-center justify-between gap-2 pt-4 border-t border-border-subtle">
         {task ? (
           <Button variant="danger-ghost" onClick={() => start(async () => {
-            const res = await deleteTask(task.id);
+            await deleteTask(task.id);
             onClose();
-            const removed = res.data.removed;
-            toast(tk.deleted, "success", removed ? { label: tk.undo, run: () => start(async () => { await restoreTask(removed); }) } : undefined);
+            toast(tk.deleted, "success", { label: tk.undo, run: () => start(async () => { await restoreTask(task.id); }) });
           })}>{tk.delete}</Button>
         ) : <span />}
         <div className="flex gap-2">

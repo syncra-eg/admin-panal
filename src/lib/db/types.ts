@@ -2,7 +2,7 @@
  * Data model for the admin panel.
  *
  * Every business record carries `unitId`: data never crosses business units.
- * The backend team can turn each type into a MySQL table one-to-one.
+ * These are the shapes the backend (syncra-backend) sends in GET /api/v1/workspace.
  */
 
 export type UnitId = "solutions" | "academy" | "training";
@@ -243,8 +243,24 @@ export type Settings = {
   cities: string[];
 };
 
-export type DB = {
-  version: number;
+/** A project shown on the public website, with its text in both languages. */
+export type WebsiteProjectText = { title: string; summary: string; problem: string; solution: string; outcome: string; capabilities: string[] };
+export type WebsiteProject = {
+  id: ID;
+  /** Last part of its address: /work/<slug> */
+  slug: string;
+  services: string[];
+  position: number;
+  published: boolean;
+  en: WebsiteProjectText;
+  ar: WebsiteProjectText;
+  updatedAt: ISODate;
+};
+/** Service pages of the website a project can link to. */
+export const websiteServices = ["erp-systems", "crm-systems", "web-development", "mobile-apps", "workflow-automation", "system-integration", "ai-automation", "data-analytics"] as const;
+
+/** Everything the panel shows for one business unit. */
+export type Workspace = {
   units: BusinessUnit[];
   users: User[];
   leads: Lead[];

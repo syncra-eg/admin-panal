@@ -119,13 +119,12 @@ export function LeadsView({
 
   const remove = (list: string[]) =>
     start(async () => {
-      const res = await deleteLeads(list);
+      await deleteLeads(list);
       setSelected(new Set());
       setConfirm(null);
-      const gone = res.ok ? res.data?.deleted ?? [] : [];
-      toast(fill(lv.deletedN, { count: gone.length }), "success", {
+      toast(fill(lv.deletedN, { count: list.length }), "success", {
         label: lv.undo,
-        run: () => start(async () => { await restoreLeads(gone); toast(lv.restored, "info"); }),
+        run: () => start(async () => { await restoreLeads(list); toast(lv.restored, "info"); }),
       });
     });
 

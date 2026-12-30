@@ -1,8 +1,8 @@
-import type { Scoped } from "@/lib/db/derive";
+import type { Workspace } from "@/lib/db/types";
 import type { LeadFormOptions } from "./lead-form";
 
 /** Choices for the lead form, built on the server from the unit's data. */
-export const leadFormOptions = (data: Scoped): LeadFormOptions => ({
+export const leadFormOptions = (data: Workspace): LeadFormOptions => ({
   services: data.services.filter((s) => s.active).map((s) => ({ id: s.id, name: s.name })),
   users: data.users.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name })),
   tags: data.settings.tags,

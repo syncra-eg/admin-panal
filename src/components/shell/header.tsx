@@ -10,6 +10,7 @@ import {
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fill } from "@/i18n/config";
 import { markNotificationsRead } from "@/lib/actions/notifications";
+import type { Role } from "@/lib/db/types";
 import { money, relative } from "@/lib/format";
 import { defaultPeriod, isPeriod, periodLabelKey, periods, type Period } from "@/lib/period";
 import { Popover } from "@/components/ui/popover";
@@ -21,6 +22,7 @@ export type ShellNotification = { id: string; kind: string; subject: string; amo
 type Props = {
   lang: string;
   t: Dictionary["common"];
+  role: Role;
   titles: Record<string, string>;
   search: SearchItem[];
   notifications: ShellNotification[];
@@ -36,7 +38,7 @@ const notifKey = {
 /** Pages with a period filter */
 const periodPages = new Set(["", "/reports"]);
 
-export function Header({ lang, t, titles, search, notifications }: Props) {
+export function Header({ lang, t, role, titles, search, notifications }: Props) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
@@ -45,7 +47,7 @@ export function Header({ lang, t, titles, search, notifications }: Props) {
   const parts = current.split("/").filter(Boolean);
   const title = titles[current] ?? titles[`/${parts[0] ?? ""}/*`] ?? "";
   // Detail pages (e.g. /leads/<id>) get a back button to their list
-  const back = parts.length === 2 ? `${base}/${parts[0]}` : null;
+  const back = parts.length === 2 && parts[0] !== "website" ? `${base}/${parts[0]}` : null;
 
   const raw = params.get("period");
   const period: Period = isPeriod(raw) ? raw : defaultPeriod;
@@ -53,13 +55,13 @@ export function Header({ lang, t, titles, search, notifications }: Props) {
   const [, startTransition] = useTransition();
 
   const addItems = [
-    { href: "/leads?new=1", label: t.newLead, icon: Users },
+    { href: "/leads?new=1", label: t.newLead, icon: Users, sales: true },
     { href: "/clients?new=1", label: t.newClient, icon: Building2 },
     { href: "/projects?new=1", label: t.newProject, icon: FolderKanban },
     { href: "/tasks?new=1", label: t.newTask, icon: CheckSquare },
-    { href: "/quotes?new=1", label: t.newQuote, icon: FileText },
-    { href: "/invoices?new=1", label: t.newInvoice, icon: Receipt },
-  ];
+    { href: "/quotes?new=1", label: t.newQuote, icon: FileText, sales: true },
+    { href: "/invoices?new=1", label: t.newInvoice, icon: Receipt, sales: true },
+  ].filter((item) => !item.sales || role !== "automation");
 
   return (
     <header className="bg-surface border-b border-border-subtle px-6 h-[68px] flex items-center justify-between gap-4 sticky top-0 z-30">

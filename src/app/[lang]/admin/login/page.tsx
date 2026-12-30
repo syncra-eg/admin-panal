@@ -6,9 +6,6 @@ import { LoginForm } from "./login-form";
 
 export default async function LoginPage({ params }: PageProps<"/[lang]/admin/login">) {
   const { lang } = await params;
-
-  // The demo login hint is shown only while developing
-  const demo = process.env.NODE_ENV !== "production";
   const t = await getDictionary();
 
   return (
@@ -79,7 +76,7 @@ export default async function LoginPage({ params }: PageProps<"/[lang]/admin/log
             <p className="font-body text-body-md text-slate-gray">{t.login.enterYourCompanyAccountDetails}</p>
           </div>
           <Suspense>
-            <LoginForm lang={lang} t={t.login} demo={demo} />
+            <LoginForm lang={lang} t={t.login} />
           </Suspense>
         </div>
       </main>

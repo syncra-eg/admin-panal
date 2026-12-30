@@ -412,9 +412,8 @@ export function LeadProfile({
         footer={<>
           <Button variant="secondary" onClick={() => setConfirmDelete(false)}>{lp.cancel}</Button>
           <Button variant="danger" loading={pending} onClick={() => start(async () => {
-            const res = await deleteLeads([lead.id]);
-            const gone = res.ok ? res.data?.deleted ?? [] : [];
-            toast(lp.deleted, "success", { label: t.lv.undo, run: () => start(async () => { await restoreLeads(gone); router.push(`/${lang}/admin/leads/${lead.id}`); }) });
+            await deleteLeads([lead.id]);
+            toast(lp.deleted, "success", { label: t.lv.undo, run: () => start(async () => { await restoreLeads([lead.id]); router.push(`/${lang}/admin/leads/${lead.id}`); }) });
             router.push(`/${lang}/admin/leads`);
           })}>{t.lv.delete}</Button>
         </>}

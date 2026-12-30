@@ -30,9 +30,8 @@ export function PaymentsView({ lang, now, rows, t }: { lang: string; now: number
   const byMethod = paymentMethods.map((m) => ({ m, v: list.filter((r) => r.payment.method === m).reduce((s, r) => s + r.payment.amount, 0) }));
 
   const remove = (p: Payment) => start(async () => {
-    const r = await deletePayment(p.id);
-    const removed = r.data.removed;
-    if (removed) toast(fn.paymentDeleted, "success", { label: fn.undo, run: () => start(async () => { await restorePayment(removed); }) });
+    await deletePayment(p.id);
+    toast(fn.paymentDeleted, "success", { label: fn.undo, run: () => start(async () => { await restorePayment(p.id); }) });
   });
 
   return (
